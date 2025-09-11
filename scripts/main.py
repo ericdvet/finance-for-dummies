@@ -58,6 +58,9 @@ def main():
     # Sort the expenses log by date before saving.
     ER.sort_and_save()
     
+    print()
+    print()
+    
     # Get parameters relevant to retirement and visualize entire table
     retirement_dict = retirement_planning(salary=salary+bonus,
                                           current_age=current_age, 
@@ -66,6 +69,9 @@ def main():
     amount_needed_monthly = retirement_dict['amount_needed_monthly']
     amount_needed = retirement_dict['amount_needed']
     withdrawal = retirement_dict['annual_retirement_income_needed']
+    
+    print()
+    print()
     
     
     # Create investment portfolio for retirement

@@ -54,6 +54,7 @@ CATEGORY_LIST = {
         "Family", "Reimburse", "Other"
     ]
 }
+LUXURIES = ["Holidays", "Gifts", "Family", "Other"]
 
 class ExpensesReporter:
     def __init__(self, expenses_log_file_path : str):
@@ -305,23 +306,32 @@ class ExpensesReporter:
         salary_adjusted = salary * total_months / 12.0 + bonus
         
         total = 0
+        total_no_luxury = 0
         
         for index, column in enumerate(categories):
             spending = categories.loc["Total spending", column]
             total += spending
+            if column not in LUXURIES:
+                total_no_luxury += spending
             categories.loc["Monthly average", column] = spending / total_months
             categories.loc["Percentage of total income", column] = spending / salary_adjusted * 100
+            
             
         total_params = {"Total spending" : total, 
                         "Monthly average": total / total_months, 
                         "Percentage of total income": total / salary_adjusted}
+        total_no_luxury_params = {"Total spending" : total_no_luxury, 
+                        "Monthly average": total_no_luxury / total_months, 
+                        "Percentage of total income": total_no_luxury / salary_adjusted}
         
         if visualize:
-            self.visualize_spending(categories, total_params)
+            self.visualize_spending(categories, total_params,
+                                    total_no_luxury_params)
             
         return categories
     
-    def visualize_spending(self, categories : pd.DataFrame, total_params : dict):
+    def visualize_spending(self, categories : pd.DataFrame, total_params : dict,
+                           total_no_luxury_params : dict):
         """
         Prints the spending report in the format that Personal Finanice for 
         Dummies has in Table x.
@@ -354,7 +364,8 @@ class ExpensesReporter:
                 print(f"{categories.loc['Percentage of total income', subcategory]:10.2f}")
         print("-")
         print(f"{'Total':28}{total_params['Total spending']:10.2f}{total_params['Monthly average']:10.2f}{total_params['Percentage of total income']:10.2f}")
-                
+        print(f"{'Total w/ luxuries':28}{total_no_luxury_params['Total spending']:10.2f}{total_no_luxury_params['Monthly average']:10.2f}{total_no_luxury_params['Percentage of total income']:10.2f}")
+        
         # Simple bar plot sorted from highest to lowest expenses
         categories = categories.sort_values(axis=1, by="Total spending", ascending=False)
 
