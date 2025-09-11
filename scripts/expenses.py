@@ -23,11 +23,6 @@ def main():
     expenses_log_file_path = data['expenses_log_file_path']
     new_data_file_paths = data['new_data_file_paths']
     
-    ER = ExpensesReporter(expenses_log_file_path)
-    
-    # for file_path in new_data_file_paths:
-    #     ER.new_data(file_path)
-        
     salary = data['salary']
     bonus = data['bonus']
     
@@ -40,10 +35,23 @@ def main():
         end_date = datetime.strptime(data['end_date'], date_format)
     else:
         end_date = None
-        
+    
+    # Initialize the class
+    ER = ExpensesReporter(expenses_log_file_path)
+    
+    # Update from all new files
+    # for file_path in new_data_file_paths:
+    #     ER.new_data(file_path)
+    
+    # Purge data with empty categories
+    ER.purge()
+    
+    # Create and display spending report
     ER.create_spending_report(salary=salary, bonus=bonus, 
                               start_date = start_date, end_date = end_date, 
                               visualize=True)
+    
+    # Sort the expenses log by date before saving.
     ER.sort_and_save()
     
 if __name__ == "__main__":

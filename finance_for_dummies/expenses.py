@@ -366,10 +366,36 @@ class ExpensesReporter:
         plt.xticks(rotation='vertical')
         
     def sort_and_save(self):
+        """
+        Sort by date and save expenses log.
+
+        Returns
+        -------
+        None.
+
+        """
         self.expenses_log = self.expenses_log.sort_values(by="Date")
         self.expenses_log.to_csv(self.expenses_log_file_path, index=False)
         
-    # TODO: purge
+    def purge(self):
+        """
+        Purge rows of empty log after prompting for confirmation.
+
+        Returns
+        -------
+        None.
+
+        """
+        
+        for i, row in self.expenses_log.iterrows():
+            if pd.isna(row["Category"]):
+                print(f">> {row['Amount']}    {row['Date']}    {row['Description']} ")
+                category = input("Enter y to delete: ")
+                if category == 'y':
+                    self.expenses_log = self.expenses_log.drop(i)
+                    
+        self.expenses_log.to_csv(self.expenses_log_file_path, index=False)
+
         
 if __name__ == "__main__":
     main()
