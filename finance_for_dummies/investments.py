@@ -19,20 +19,22 @@ def main():
     current_age = 23
     retirement_age = 66
     salary = 120000
-    conservative_flag = True
+    conservative_flag = False
+    investment_per_year = 6500
     
     retirement_amount_needed = 15 * salary * 0.65
     
+    #   Fund        Amount      Proportion for future investments
     holdings = [
-        ['VTSAX' , 7046.54],
-        ['VTIAX', 0],
-        ['VGT', 3137.55],
-        ['VMFXX', 6.12]
+        ['VTSAX' ,  7046.54,    0.6],
+        ['VTIAX',   0,          0.2],
+        ['VGT',     3137.55,    0.1],
+        ['VMFXX',   6.12,       0.1]
         ]
     
     IP = InvestmentPortfolio(holdings, conservative_flag=conservative_flag)
-    holdings = IP.get_holdings()
-    IP.retirement_portfolio(current_age, retirement_amount_needed)
+    IP.retirement_portfolio(current_age, investment_per_year=investment_per_year, 
+                            retirement_amount_needed=retirement_amount_needed)
     
         
     # print(total_over_years)
@@ -42,6 +44,28 @@ def main():
 class InvestmentPortfolio:
     
     def __init__(self, holdings : list, conservative_flag=True):
+        """
+        Initialize investment portfolio.
+
+        Parameters
+        ----------
+        holdings : list
+            Holdings in format: [[Fund, Amount, Proprtion for future investments], ...]
+            Eg:
+                holdings = [
+                    ['VTSAX' ,  7046.54,    0.6],
+                    ['VTIAX',   0,          0.2],
+                    ['VGT',     3137.55,    0.1],
+                    ['VMFXX',   6.12,       0.1]
+                    ]
+        conservative_flag : TYPE, optional
+            Uses more conservative predictions if True. The default is True.
+
+        Returns
+        -------
+        None.
+
+        """
         
         self.holdings = holdings
         for i, holding in enumerate(holdings):
@@ -66,20 +90,46 @@ class InvestmentPortfolio:
                 cagr = max(cagr - 0.03, 0.0)
                 
             self.holdings[i].append(float(cagr))
-            
-    def get_holdings(self):
-        return self.holdings
     
     def retirement_portfolio(self, current_age : int, 
                              retirement_amount_needed : float,
+                             withdrawal : float,
                              retirement_age : int = 66,
+                             investment_per_year : float = 0,
                              visualize = True):
+        """
+        Generated retirement portfolio.
+
+        Parameters
+        ----------
+        current_age : int
+            Your current age.
+        retirement_amount_needed : float
+            Amount needed to retire.
+        retirement_age : int, optional
+            Age at which to retire. The default is 66.
+        investment_per_year : float, optional
+            How much you will invest per year. The default is 0.
+        visualize : TYPE, optional
+            Visualization flag. The default is True.
+
+        Returns
+        -------
+        total_over_years : TYPE
+            Total portfolio over the years.
+        years : TYPE
+            Years.
+
+        """
+        
         years = list(range(current_age, retirement_age))
         
         
         # Initialize with current balances
         balances = [holding[1] for holding in self.holdings]
-        cagrs = [holding[2] for holding in self.holdings]
+        cagrs = [holding[3] for holding in self.holdings]
+        investment_per_year = [holding[2]*investment_per_year 
+                               for holding in self.holdings]
         
         total_over_years = []
         for year in years:
@@ -87,13 +137,10 @@ class InvestmentPortfolio:
             for i in range(len(self.holdings)):
                 # Grow each balance forward one year
                 balances[i] = balances[i] * (1 + cagrs[i])
-                
+                balances[i] = balances[i] + investment_per_year[i]
                 
                 total += balances[i]
             total_over_years.append(total)
-            
-        initial_portfolio_total = total_over_years[-1]
-        # balances_at_retirement = balances
         
         while years[-1] < 100:
             # Grow balances by CAGR
@@ -104,7 +151,7 @@ class InvestmentPortfolio:
             total = sum(balances)
             
             # Withdraw 4% of initial retirement portfolio (classic 4% rule)
-            withdrawal = total_over_years[-1] * 0.04
+
             total_after_withdrawal = total - withdrawal
             
             # Reduce balances proportionally
@@ -118,10 +165,28 @@ class InvestmentPortfolio:
         if visualize:
             self.visualize_portfolio(years, total_over_years, retirement_amount_needed)
             
-        return total_over_years, years
+        return withdrawal, total_over_years, years
     
     def visualize_portfolio(self, years : list, total_over_years : list,
                             amount_needed : float):
+        """
+        Visualizes the portfolio over time
+
+        Parameters
+        ----------
+        years : list
+            Years.
+        total_over_years : list
+            Total portfolio amount over the years.
+        amount_needed : float
+            Amount needed to retire.
+
+        Returns
+        -------
+        None.
+
+        """
+        
         plt.figure()
         
         # Main line plot

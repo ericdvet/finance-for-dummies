@@ -14,6 +14,7 @@ from datetime import datetime
 
 from finance_for_dummies.expenses import ExpensesReporter
 from finance_for_dummies.retirement import retirement_planning
+from finance_for_dummies.investments import InvestmentPortfolio
 
 def main():
     
@@ -63,6 +64,19 @@ def main():
                                           current_retirement_savings=10000,
                                           visualize=data['view_retirement_table'])
     amount_needed_monthly = retirement_dict['amount_needed_monthly']
+    amount_needed = retirement_dict['amount_needed']
+    withdrawal = retirement_dict['annual_retirement_income_needed']
+    
+    
+    # Create investment portfolio for retirement
+    holdings = data['holdings']
+    IP = InvestmentPortfolio(holdings, conservative_flag=data['conservative_flag'])
+    IP.retirement_portfolio(current_age, investment_per_year=data['investment_amount'], 
+                            retirement_amount_needed=amount_needed,
+                            withdrawal=withdrawal,
+                            visualize=data['view_investment_portfolio'])
+    if data['view_investment_portfolio']:
+        print(f"Assuming annual withdrawals of ${withdrawal:.0f} at retirement")
     
 if __name__ == "__main__":
     main()
