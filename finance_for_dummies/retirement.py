@@ -126,7 +126,7 @@ def retirement_planning(salary : float, current_age : int,
     annual_retirement_income_needed = annual_retirement_income - annual_social_security - annual_pension_benefits
     
     # Savings needed to retire at age 66
-    savings_needed = annual_retirement_income * 15
+    savings_needed = annual_retirement_income_needed * 15
     
     # Value of current retirement savings
     current_retirement_savings = current_retirement_savings
