@@ -10,26 +10,19 @@ Classes and functions pertaining to creating an expense report.
 import pandas as pd
 from datetime import datetime
 # import datetime
-import numpy as np
 import os
 import matplotlib.pyplot as plt
 from difflib import get_close_matches
 
 def main():
-    
-    new_data_file_path = "credit2.csv"
-    expenses_log_file_path = "spending_log.csv"
-    
-    ER = ExpensesReporter(expenses_log_file_path)
-    ER.new_data(new_data_file_path)
-    ER.create_spending_report(salary=120000, bonus=5000, visualize=True)
+    print("Use of this library can be found in ../scripts/expenses.py")
     
     # ===
     
 
     
 
-empty_column = [0.0, 0.0, 0.0] # Total spending, monthly average, percentage of total income
+
 # This is the list that should be updated
 CATEGORY_LIST = {
     "Taxes, taxes, taxes (income)": [
@@ -39,7 +32,7 @@ CATEGORY_LIST = {
         "Rent", "Utilities", "Furniture/appliances"
     ],
     "Food": [
-        "Groceries", "Restaurants and take-out"
+        "Groceries", "Restaurants"
     ],
     "Transportation": [
         "Gasoline", "Maintenance/repairs", "Tolls and parking"
@@ -65,13 +58,25 @@ CATEGORY_LIST = {
     ]
 }
 
-
-
 class ExpensesReporter:
     def __init__(self, expenses_log_file_path : str):
+        """
+        Initialize ExpensesReporter class.
+
+        Parameters
+        ----------
+        expenses_log_file_path : str
+            Path to expenses log csv.
+
+        Returns
+        -------
+        None.
+
+        """
         
         self.expenses_log_file_path = expenses_log_file_path
         
+        # Load or create expenses log csv.
         if os.path.exists(expenses_log_file_path):
             self.expenses_log = pd.read_csv(expenses_log_file_path)
         else:
@@ -80,78 +85,155 @@ class ExpensesReporter:
             self.expenses_log.to_csv(self.expenses_log_file_path, index=False)
             print(f"Initialized {self.expenses_log_file_path}")
         
-        # Just in case the dates are strings
+        # Ensure dates are converted to datetime before being used.
         date_format = "%Y-%m-%d"
         for i, row in self.expenses_log.iterrows():
             date = row["Date"][:10]
             self.expenses_log.at[i, "Date"] = datetime.strptime(date, date_format)
             
     def load_new_data(self, new_data_file_path : str):
+        """
+        Load new data from csv. Expects the Wells Fargo statement format
+        ["Date", "Amount", "Null 1", "Null 2", "Description"]
+
+        Parameters
+        ----------
+        new_data_file_path : str
+            Path to new data.
+
+        Returns
+        -------
+        expenses_df : TYPE
+            New data converted to expenses log format.
+
+        """
         
+        # Wells Fargo statement format
         names = ["Date", "Amount", "Null 1", "Null 2", "Description"]
         
-        df = pd.read_csv(new_data_file_path, header=None, names = names)
+        # Load CSV, adding names as the header
+        df = pd.read_csv(new_data_file_path, header=None, names=names)
         
-        
+        # Converting dates to datetime
         date_format = "%m/%d/%Y"
         for i, row in df.iterrows():
             df.at[i, 'Date'] = datetime.strptime(row["Date"], date_format)
-            
+        
+        # Assembling DataFrame in expenses log format
         expenses_log_columns = ["Date", "Amount", "Description", "Category"]
-            
         expenses_log = {"Date": df["Date"].values,
                     "Amount": df["Amount"].values,
                     "Description": df["Description"].values,
                     "Category": ""}
-
-        
         expenses_df = pd.DataFrame(data=expenses_log, 
                                    columns=expenses_log_columns)
         
         return expenses_df
     
     def categorize_new_data(self, expenses_df : pd.DataFrame):
-    
+        """
+        Categorize new data using user input.
+
+        Parameters
+        ----------
+        expenses_df : pd.DataFrame
+            New data in expenses log formatting.
+
+        Returns
+        -------
+        expenses_df : TYPE
+            New data in expenses log formatting with the categories filled out.
+
+        """
+        
+        # Category names to print later
         _, category_names = self._flatten_categories()
+        category_names.append("Ignore")
         
         for i, row in expenses_df.iterrows():
-            print(f">> {row['Description']}")
+            print(f">> {row['Amount']}    {row['Date']}    {row['Description']} ")
             category = ["test1", "test2"]
             while True:
                 category = input("Enter category: ")
                 category = get_close_matches(category, category_names)
-                if len(category) == 1:
+                if len(category) == 1:  # If there's only one viable category match, use it
                     category = category[0]
                     break
-                else:
+                
+                else:                   # Repeat prompt until viable category match found
                     print("Please use a category from the keys on the right:.")
                     for key, value in CATEGORY_LIST.items():
                         print(f"{key:30}: {value}")
+                    print("Use 'Ignore' to ignore the charge.")
+                    print(f">> {row['Description']}")
             print(f"Placing in category: {category}")
             print()
-            expenses_df.at[i, 'Category'] = category
-            
-        print(expenses_df)
+            if category != 'Ignore':
+                expenses_df.at[i, 'Category'] = category
             
         return expenses_df
     
     def update_new_data(self, expenses_df : pd.DataFrame):
+        """
+        Update the spending log with the new data.
+
+        Parameters
+        ----------
+        expenses_df : pd.DataFrame
+            New data in expenses log format with categories filled out.
+
+        Returns
+        -------
+        None.
+
+        """
         
+        # Ensure no repeats
         for j, row in enumerate(self.expenses_log["Description"]):
             expenses_df = expenses_df[expenses_df["Description"] != row]
         
         print(f"Updated {self.expenses_log_file_path} with {expenses_df.size} entries.")
                     
+        # Update and save expenses log without the index
         self.expenses_log = pd.concat([self.expenses_log, expenses_df])
         self.expenses_log.to_csv(self.expenses_log_file_path, index=False)
     
     def new_data(self, new_data_file_path : str):
+        """
+        Calls the entire new data pipeline:
+            load_new_data -> categorize_new_data -> update_new_data
+
+        Parameters
+        ----------
+        new_data_file_path : str
+            Path to new data.
+
+        Returns
+        -------
+        None.
+
+        """
         
         expenses_df = self.load_new_data(new_data_file_path)
         expenses_df = self.categorize_new_data(expenses_df)
         self.update_new_data(expenses_df)
     
     def _flatten_categories(self):
+        """
+        Private function to flatten categories
+
+        Returns
+        -------
+        category_list : TYPE
+            Flattened list of all categories as a dictionary.
+        category_names : TYPE
+            List of category names.
+
+        """
+        
+        # Total spending, monthly average, percentage of total income
+        empty_column = [0.0, 0.0, 0.0] 
+        
         category_list = {}
         for group_name, subcategories in CATEGORY_LIST.items():
             for subcategory in subcategories:
@@ -164,6 +246,28 @@ class ExpensesReporter:
     def create_spending_report(self, salary : float, bonus : float = 0,
                                start_date : datetime = None, 
                                end_date : datetime = None, visualize:bool = True):
+        """
+        Generates the spending report.
+
+        Parameters
+        ----------
+        salary : float
+            Salary.
+        bonus : float, optional
+            Bonus. The default is 0.
+        start_date : datetime, optional
+            Start date from which to use expenses. The default is None.
+        end_date : datetime, optional
+            End date to which to use expenses. The default is None.
+        visualize : bool, optional
+            Visualization flag. The default is True.
+
+        Returns
+        -------
+        categories : TYPE
+            Returns the spending report.
+
+        """
         
         category_list, _ = self._flatten_categories()
         
@@ -190,7 +294,7 @@ class ExpensesReporter:
                     updated_value = row["Amount"]
                 categories.loc["Total spending", row["Category"]] = old_value - updated_value
             else:
-                raise ValueError(f"Category [{row['Category']}] for {row['Description']} not available")
+                print(f"WARNING: Category [{row['Category']}] for {row['Description']} not available")
         
         if start_date is None:
             start_date = self.expenses_log["Date"].min()
@@ -221,8 +325,23 @@ class ExpensesReporter:
         return categories
     
     def visualize_spending(self, categories : pd.DataFrame, total_params : dict):
+        """
+        Prints the spending report in the format that Personal Finanice for 
+        Dummies has in Table x.
+
+        Parameters
+        ----------
+        categories : pd.DataFrame
+            DESCRIPTION.
+        total_params : dict
+            DESCRIPTION.
+
+        Returns
+        -------
+        None.
+
+        """
         
-        # Print the table in the form from the book
         print()
         print(f"{'Category':28}{'Total':10}{'Monthly':10}{'Percentile':10}")
         print("-")
@@ -239,14 +358,18 @@ class ExpensesReporter:
         print("-")
         print(f"{'Total':28}{total_params['Total spending']:10.2f}{total_params['Monthly average']:10.2f}{total_params['Percentage of total income']:10.2f}")
                 
-            # print("-")
-        
+        # Simple bar plot sorted from highest to lowest expenses
         categories = categories.sort_values(axis=1, by="Total spending", ascending=False)
-        # Visual plot
+
         plt.figure()
         plt.bar(categories.columns, categories.loc["Total spending"].values)
         plt.xticks(rotation='vertical')
-        # plt.yscale('log')
+        
+    def sort_and_save(self):
+        self.expenses_log = self.expenses_log.sort_values(by="Date")
+        self.expenses_log.to_csv(self.expenses_log_file_path, index=False)
+        
+    # TODO: purge
         
 if __name__ == "__main__":
     main()
