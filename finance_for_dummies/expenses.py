@@ -328,7 +328,7 @@ class ExpensesReporter:
             self.visualize_spending(categories, total_params,
                                     total_no_luxury_params)
             
-        return categories
+        return categories, total_params, total_no_luxury_params
     
     def visualize_spending(self, categories : pd.DataFrame, total_params : dict,
                            total_no_luxury_params : dict):

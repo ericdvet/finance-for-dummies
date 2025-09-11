@@ -14,7 +14,7 @@ MAX_ROTH_IRA = 7000
 HSA_LIMIT = 4300         # Single
 
 # Job specific limits
-FULL_MATCH_PERCENTAGE = 0.3
+FULL_MATCH_PERCENTAGE = 0.03
 
 def main():
     
@@ -59,6 +59,7 @@ def main():
                        emergency_fund_months, living_expenses, savings, 
                        near_future_expenses, amount_hsa_ytd, 
                        near_immediate_goals, far_immediate_goals, brokerage,
+                       amount_ira_ytd,
                        show_entire_chart=True)
     
 def savings_flow_chart(total_expenses : float, cash : float,
@@ -67,7 +68,8 @@ def savings_flow_chart(total_expenses : float, cash : float,
                        living_expenses : float, savings : float,
                        near_future_expenses : list, amount_hsa_ytd: float,
                        near_immediate_goals : list, far_immediate_goals : list,
-                       brokerage : float, show_entire_chart : bool = False):
+                       brokerage : float, amount_ira_ytd: float, 
+                       show_entire_chart : bool = False):
     
     phase_bool = phase_1(total_expenses = total_expenses, 
                            cash = cash)
@@ -80,11 +82,12 @@ def savings_flow_chart(total_expenses : float, cash : float,
     phase_bool, emergency_fund = phase_3(debts = debts,
                                            emergency_fund_months = emergency_fund_months,
                                            living_expenses = living_expenses,
-                                           savings = savings)
+                                           savings = savings, cash = cash)
 
-    phase_bool = phase_4(amount_ira_ytd = amount_401k_ytd,
+    phase_bool = phase_4(amount_ira_ytd = amount_ira_ytd,
                            savings = savings, emergency_fund = emergency_fund,
-                           near_future_expenses = near_future_expenses)
+                           near_future_expenses = near_future_expenses,
+                           cash = cash)
     
     phase_bool = phase_5(salary = salary, amount_401k_ytd = amount_401k_ytd)
     
@@ -92,17 +95,32 @@ def savings_flow_chart(total_expenses : float, cash : float,
                            emergency_fund = emergency_fund,
                            near_immediate_goals = near_immediate_goals,
                            far_immediate_goals = far_immediate_goals,
-                           brokerage = brokerage)
+                           brokerage = brokerage, cash = cash)
         
 def phase_1(total_expenses : float, cash : float):
-    # Phase 1: Build an emergency fund
+    """
+    Phase 1: Build an emergency fund
+
+    Parameters
+    ----------
+    total_expenses : float
+        DESCRIPTION.
+    cash : float
+        DESCRIPTION.
+
+    Returns
+    -------
+    bool
+        DESCRIPTION.
+
+    """
     
     # Small emergency fund
     total_expenses = math.ceil(total_expenses / 1000) * 1000
     savings_in_cash = total_expenses
     
     if cash < savings_in_cash:
-        print(f"[1]\t Keep ${savings_in_cash:.2f} (+${savings_in_cash-cash:.2f}) in Savings Account")
+        print(f"[1]\t Keep ${savings_in_cash:.2f} (+${savings_in_cash-cash:.2f}) in Checking Account")
         return False
     
     return True
@@ -119,7 +137,7 @@ def phase_2(salary : float, amount_401k_ytd):
     return True
 
 def phase_3(debts : list, emergency_fund_months : int, living_expenses : str,
-            savings : float):
+            savings : float, cash : float):
     # Phase 3: Pay down high/moderate interest rates
     
     # Pay off any high interest debt (>10%)
@@ -134,8 +152,9 @@ def phase_3(debts : list, emergency_fund_months : int, living_expenses : str,
     emergency_fund = math.ceil(emergency_fund / 1000) * 1000 # Round to closest $1k
     
     if debt_flag == False:
-        if savings < emergency_fund:
-            print(f"[3]\t Keep ${emergency_fund:.2f} (+${emergency_fund-savings:.2f}) in Savings Account")
+        total_savings = savings+cash
+        if total_savings < emergency_fund:
+            print(f"[3]\t Keep ${emergency_fund:.2f} (+${emergency_fund-total_savings:.2f}) in Savings Account")
             debt_flag = True
             
     # Pay off moderate interest debt
@@ -147,7 +166,8 @@ def phase_3(debts : list, emergency_fund_months : int, living_expenses : str,
     return not debt_flag, emergency_fund
 
 def phase_4(amount_ira_ytd : float, savings : float,
-            emergency_fund : float, near_future_expenses : list):
+            emergency_fund : float, near_future_expenses : list,
+            cash : float):
     # Phase 4: Savings for retirement in an IRA and higher educational expenses
     
     return_flag = True
@@ -159,13 +179,16 @@ def phase_4(amount_ira_ytd : float, savings : float,
         return_flag = False
         
     # Large, required purchases or personal investments in near future
-    extra_savings = savings - emergency_fund
+    extra_savings = savings + cash - emergency_fund
     temp = '[4]'
     for expense in near_future_expenses:
         if extra_savings < expense[1]:
             print(f"{temp}\t Transfer ${expense[1]-extra_savings:.2f} to savings for {expense[0]}")
             temp = '   '
             return_flag = False
+        else:
+            print(f"{temp}\t Enough saved for '{expense[0]}'")
+            temp = '   '
             
     return return_flag
 
@@ -182,7 +205,7 @@ def phase_5(salary : float, amount_401k_ytd : float):
     
 def phase_6(amount_hsa_ytd : float, savings : float, emergency_fund : float,
             near_immediate_goals : list, far_immediate_goals : list,
-            brokerage : float):
+            brokerage : float, cash : float):
     # Phase 6: Save for other goals & advanced methods
     
     return_flag = True
@@ -197,19 +220,27 @@ def phase_6(amount_hsa_ytd : float, savings : float, emergency_fund : float,
     # These two can be replaced if the goal instead is to retire early. 
     
     # Near immediate goals
-    extra_savings = savings - emergency_fund
+    extra_savings = savings + cash - emergency_fund
     temp = '[6]'
     for goal in near_immediate_goals:
-        print(f"{temp}\t Transfer ${goal[1]-extra_savings:.2f} to savings for {goal[0]}")
-        temp = '   '
-        return_flag = False
+        if extra_savings < goal[1]:
+            print(f"{temp}\t Transfer ${goal[1]-extra_savings:.2f} to savings for {goal[0]}")
+            temp = '   '
+            return_flag = False
+        else:
+            print(f"Enough saved for '{goal[0]}'")
+            temp = '   '
     
     # Far immediate goals
     temp = '[6]'
     for goal in far_immediate_goals:
-        print(f"{temp}\t Transfer ${goal[1]-brokerage:.2f} to brokerage for {goal[0]}")
-        temp = '   '
-        return_flag = False
+        if extra_savings < goal[1]:
+            print(f"{temp}\t Transfer ${goal[1]-extra_savings:.2f} to brokreage for {goal[0]}")
+            temp = '   '
+            return_flag = False
+        else:
+            print(f"Enough saved for '{goal[0]}'")
+            temp = '   '
     
 
     
