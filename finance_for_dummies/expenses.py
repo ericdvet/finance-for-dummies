@@ -20,9 +20,6 @@ def main():
     # ===
     
 
-    
-
-
 # This is the list that should be updated
 CATEGORY_LIST = {
     "Taxes, taxes, taxes (income)": [

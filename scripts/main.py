@@ -13,6 +13,7 @@ import yaml
 from datetime import datetime
 
 from finance_for_dummies.expenses import ExpensesReporter
+from finance_for_dummies.retirement import retirement_planning
 
 def main():
     
@@ -25,6 +26,7 @@ def main():
     
     salary = data['salary']
     bonus = data['bonus']
+    current_age = data['current_age']
     
     date_format = "%m/%d/%Y"
     if data['start_date'] != "None":
@@ -40,8 +42,9 @@ def main():
     ER = ExpensesReporter(expenses_log_file_path)
     
     # Update from all new files
-    # for file_path in new_data_file_paths:
-    #     ER.new_data(file_path)
+    if data['new_data_exists']:
+        for file_path in new_data_file_paths:
+            ER.new_data(file_path)
     
     # Purge data with empty categories
     ER.purge()
@@ -49,10 +52,17 @@ def main():
     # Create and display spending report
     ER.create_spending_report(salary=salary, bonus=bonus, 
                               start_date = start_date, end_date = end_date, 
-                              visualize=True)
+                              visualize=data['view_spending_report'])
     
     # Sort the expenses log by date before saving.
     ER.sort_and_save()
+    
+    # Get parameters relevant to retirement and visualize entire table
+    retirement_dict = retirement_planning(salary=salary+bonus,
+                                          current_age=current_age, 
+                                          current_retirement_savings=10000,
+                                          visualize=data['view_retirement_table'])
+    amount_needed_monthly = retirement_dict['amount_needed_monthly']
     
 if __name__ == "__main__":
     main()
