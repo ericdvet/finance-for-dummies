@@ -197,8 +197,9 @@ def phase_5(salary : float, amount_401k_ytd : float):
     
     # Contribute 15% of pre-tax income for retirement
     contribution = 0.15 * salary
-    if amount_401k_ytd < contribution:
-        print(f"[5]\t Transfer ${contribution-amount_401k_ytd:.2f} to 401k")
+    current_contributions = amount_401k_ytd + MAX_ROTH_IRA
+    if current_contributions < contribution:
+        print(f"[5]\t Transfer ${contribution-current_contributions:.2f} to 401k")
         return False
     
     return True
@@ -233,6 +234,7 @@ def phase_6(amount_hsa_ytd : float, savings : float, emergency_fund : float,
     
     # Far immediate goals
     temp = '[6]'
+    extra_savings = brokerage
     for goal in far_immediate_goals:
         if extra_savings < goal[1]:
             print(f"{temp}\t Transfer ${goal[1]-extra_savings:.2f} to brokreage for {goal[0]}")

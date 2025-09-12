@@ -59,9 +59,9 @@ def main():
     # Sort the expenses log by date before saving.
     ER.sort_and_save()
     
-    if (data['view_investment_portfolio']):
-        print('view_spending_report')
-        print('view_spending_report')
+    if (data['view_spending_report']):
+        print()
+        print()
     
     # Get parameters relevant to retirement and visualize entire table
     retirement_dict = retirement_planning(salary=salary+bonus,
