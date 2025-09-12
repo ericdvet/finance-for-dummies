@@ -72,9 +72,9 @@ def main():
     amount_needed = retirement_dict['amount_needed']
     withdrawal = retirement_dict['annual_retirement_income_needed']
     
-    if (data['view_investment_portfolio']):
-        print('view_retirement_table')
-        print('view_retirement_table')
+    if (data['view_retirement_table']):
+        print()
+        print()
     
     
     # Create investment portfolio for retirement
@@ -95,7 +95,7 @@ def main():
     
     total_expenses = total_params['Monthly average']
     cash = sum(data['cash'])
-    amount_401k_ytd = data['amount_401k_ytd']
+    percent_to_401k = data['percent_to_401k']
     debts = data['debts']
     if debts is None:
         debts = []
@@ -105,7 +105,7 @@ def main():
     near_future_expenses = data['near_future_expenses']
     if near_future_expenses is None:
         near_future_expenses = []
-    amount_hsa_ytd = data['amount_hsa_ytd']
+    percent_to_hsa = data['percent_to_hsa']
     near_immediate_goals = data['near_immediate_goals']
     if near_immediate_goals is None:
         near_immediate_goals = []
@@ -116,9 +116,9 @@ def main():
     amount_ira_ytd = data['amount_ira_ytd']
     
     if data['view_savings_flow_chart']:
-        savings_flow_chart(total_expenses, cash, salary, amount_401k_ytd, debts, 
+        savings_flow_chart(total_expenses, cash, salary, percent_to_401k, debts, 
                            emergency_fund_months, living_expenses, savings, 
-                           near_future_expenses, amount_hsa_ytd, 
+                           near_future_expenses, percent_to_hsa, 
                            near_immediate_goals, far_immediate_goals, brokerage,
                            amount_ira_ytd, 
                            show_entire_chart=data['show_entire_chart'])

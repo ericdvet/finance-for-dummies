@@ -27,9 +27,9 @@ def main():
     
     salary = 120000
     
-    amount_401k_ytd = 0
+    percent_to_401k = 0
     amount_ira_ytd = 0
-    amount_hsa_ytd = 0
+    percent_to_hsa = 0
     
     debts = [ # Debt name, debt amount, interest rate
         ["Car", 10000, 0.04]
@@ -52,18 +52,18 @@ def main():
     
     # ====
     
-    savings_flow_chart(total_expenses, cash, salary, amount_401k_ytd, debts, 
+    savings_flow_chart(total_expenses, cash, salary, percent_to_401k, debts, 
                        emergency_fund_months, living_expenses, savings, 
-                       near_future_expenses, amount_hsa_ytd, 
+                       near_future_expenses, percent_to_hsa, 
                        near_immediate_goals, far_immediate_goals, brokerage,
                        amount_ira_ytd,
                        show_entire_chart=True)
     
 def savings_flow_chart(total_expenses : float, cash : float,
-                       salary : float, amount_401k_ytd : float,
+                       salary : float, percent_to_401k : float,
                        debts : list, emergency_fund_months : int,
                        living_expenses : float, savings : float,
-                       near_future_expenses : list, amount_hsa_ytd: float,
+                       near_future_expenses : list, percent_to_hsa: float,
                        near_immediate_goals : list, far_immediate_goals : list,
                        brokerage : float, amount_ira_ytd: float, 
                        show_entire_chart : bool = False):
@@ -74,7 +74,7 @@ def savings_flow_chart(total_expenses : float, cash : float,
         return
     
     phase_bool = phase_2(salary = salary, 
-                          amount_401k_ytd=amount_401k_ytd)
+                          percent_to_401k=percent_to_401k)
 
     phase_bool, emergency_fund = phase_3(debts = debts,
                                            emergency_fund_months = emergency_fund_months,
@@ -86,13 +86,14 @@ def savings_flow_chart(total_expenses : float, cash : float,
                            near_future_expenses = near_future_expenses,
                            cash = cash)
     
-    phase_bool = phase_5(salary = salary, amount_401k_ytd = amount_401k_ytd)
+    phase_bool = phase_5(salary = salary, percent_to_401k = percent_to_401k)
     
-    phase_bool = phase_6(amount_hsa_ytd = amount_hsa_ytd, savings = savings,
+    phase_bool = phase_6(percent_to_hsa = percent_to_hsa, savings = savings,
                            emergency_fund = emergency_fund,
                            near_immediate_goals = near_immediate_goals,
                            far_immediate_goals = far_immediate_goals,
-                           brokerage = brokerage, cash = cash)
+                           brokerage = brokerage, cash = cash,
+                           salary = salary)
         
 def phase_1(total_expenses : float, cash : float):
     """
@@ -117,18 +118,19 @@ def phase_1(total_expenses : float, cash : float):
     savings_in_cash = total_expenses
     
     if cash < savings_in_cash:
-        print(f"[1]\t Keep ${savings_in_cash:.2f} (+${savings_in_cash-cash:.2f}) in Checking Account")
+        print(f"[1]\t Keep ${savings_in_cash:.2f} (+${savings_in_cash-cash:.2f}) in cash accounts")
         return False
     
     return True
 
-def phase_2(salary : float, amount_401k_ytd):
+def phase_2(salary : float, percent_to_401k):
     # Phase 2: Employer-sponsored matching funds
     full_match_requirement = salary * FULL_MATCH_PERCENTAGE
+    current_contribution = percent_to_401k * salary
     
     # Contribute amount needed for full employer match to 401k
-    if amount_401k_ytd < full_match_requirement:
-        print(f"[2]\t Transfer ${full_match_requirement-amount_401k_ytd:.2f} to 401k")
+    if current_contribution < full_match_requirement:
+        print(f"[2]\t Set 401k contribution to {FULL_MATCH_PERCENTAGE*100:.2f}%")
         return False
     
     return True
@@ -151,7 +153,7 @@ def phase_3(debts : list, emergency_fund_months : int, living_expenses : str,
     if debt_flag == False:
         total_savings = savings+cash
         if total_savings < emergency_fund:
-            print(f"[3]\t Keep ${emergency_fund:.2f} (+${emergency_fund-total_savings:.2f}) in Savings Account")
+            print(f"[3]\t Keep ${emergency_fund:.2f} (+${emergency_fund-total_savings:.2f}) in a high-yield savings account")
             debt_flag = True
             
     # Pay off moderate interest debt
@@ -189,28 +191,31 @@ def phase_4(amount_ira_ytd : float, savings : float,
             
     return return_flag
 
-def phase_5(salary : float, amount_401k_ytd : float):
+def phase_5(salary : float, percent_to_401k : float, ):
     # Phase 5: Save more for retirement
     
     # Contribute 15% of pre-tax income for retirement
     contribution = 0.15 * salary
-    current_contributions = amount_401k_ytd + MAX_ROTH_IRA
+    current_contributions = percent_to_401k * salary + MAX_ROTH_IRA
+    
+    proposed_contribution_percent = (contribution - MAX_ROTH_IRA) / salary
+    
     if current_contributions < contribution:
-        print(f"[5]\t Transfer ${contribution-current_contributions:.2f} to 401k")
+        print(f"[5]\t Set 401k contribution to {proposed_contribution_percent*100:.2f}%")
         return False
     
     return True
     
-def phase_6(amount_hsa_ytd : float, savings : float, emergency_fund : float,
+def phase_6(percent_to_hsa : float, savings : float, emergency_fund : float,
             near_immediate_goals : list, far_immediate_goals : list,
-            brokerage : float, cash : float):
+            brokerage : float, cash : float, salary : float):
     # Phase 6: Save for other goals & advanced methods
     
     return_flag = True
     
     # Max yearly HSA contributions
-    if amount_hsa_ytd < HSA_LIMIT:
-        print(f"[6]\t Transfer ${HSA_LIMIT-amount_hsa_ytd:.2f} to HSA")
+    if percent_to_hsa < HSA_LIMIT:
+        print(f"[6]\t Set HSA contribution to {(HSA_LIMIT * 100 / salary):.2f}%")
         return_flag = False
         
     # Can add 529 later for kids

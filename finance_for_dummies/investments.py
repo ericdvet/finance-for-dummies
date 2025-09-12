@@ -208,7 +208,7 @@ class InvestmentPortfolio:
         plt.tight_layout()
         plt.axhline(y=amount_needed, color='r', linestyle='--', label='Amount needed')
         plt.legend()
-        plt.yscale("log")
+        # plt.yscale("log")
         plt.show()
                 
         # fund_labels = []
