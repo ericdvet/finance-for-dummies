@@ -50,9 +50,6 @@ def main():
         ["House down payment", 300000]
         ]
     
-    # purchase_goal = 2000
-    
-    
     # ====
     
     savings_flow_chart(total_expenses, cash, salary, amount_401k_ytd, debts, 

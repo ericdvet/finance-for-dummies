@@ -115,12 +115,29 @@ def main():
     brokerage = sum(data['brokerage'])
     amount_ira_ytd = data['amount_ira_ytd']
     
-    savings_flow_chart(total_expenses, cash, salary, amount_401k_ytd, debts, 
-                       emergency_fund_months, living_expenses, savings, 
-                       near_future_expenses, amount_hsa_ytd, 
-                       near_immediate_goals, far_immediate_goals, brokerage,
-                       amount_ira_ytd, 
-                       show_entire_chart=data['show_entire_chart'])
+    if data['view_savings_flow_chart']:
+        savings_flow_chart(total_expenses, cash, salary, amount_401k_ytd, debts, 
+                           emergency_fund_months, living_expenses, savings, 
+                           near_future_expenses, amount_hsa_ytd, 
+                           near_immediate_goals, far_immediate_goals, brokerage,
+                           amount_ira_ytd, 
+                           show_entire_chart=data['show_entire_chart'])
+        print()
+        print()
+    
+    total_financial_assets = cash + brokerage + savings
+    for held in holdings:
+        total_financial_assets += held[1]
+    financial_liabilities = 0
+    for debt in debts:
+        financial_liabilities += debt[1]
+        
+
+    
+    print(f"{'Total Financial Assets':30} ${total_financial_assets:.2f}")
+    print(f"{'Total Financial Liabilities':30} ${financial_liabilities:.2f}")
+    print("-")
+    print(f"{'Net Worth':30} ${(total_financial_assets-financial_liabilities):.2f}")
     
 if __name__ == "__main__":
     main()
